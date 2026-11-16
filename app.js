@@ -180,6 +180,9 @@
   let statusTimer = null;
   let machinesList = [];
   let isEditableMachine = true;
+  // Machine whose schedule is currently in the table. Save always goes to this
+  // machine, never to whatever the dropdown has been changed to since.
+  let loadedMachineId = null;
 
   const EDITABLE_MACHINE_TYPES = {
     'sheetfed offset': 1,
@@ -937,6 +940,8 @@
         });
         // --- END DEBUG ---
 
+        if (getMachineId() !== machineId) return; // dropdown changed while loading
+        loadedMachineId = machineId;
         el.scheduleSection.classList.remove('hidden');
         el.scheduleTitle.textContent = isEditableMachine
           ? 'Schedule (drag rows to reorder)'
@@ -1002,8 +1007,11 @@
       if (el.unfilterModal) el.unfilterModal.classList.remove('hidden');
       return;
     }
-    const machineId = getMachineId();
-    if (machineId == null) return;
+    const machineId = loadedMachineId;
+    if (machineId == null || getMachineId() !== machineId) {
+      showStatus('The machine selected is not the one shown in the table. Click Search to load it first.', 'error');
+      return;
+    }
     const orderedIds = getCurrentOrder();
     if (orderedIds.length === 0) return;
 
@@ -1191,6 +1199,15 @@
     loadMachines().catch(function (e) {
       showStatus(e.message || 'Failed to load machines', 'error');
     });
+  });
+
+  // Switching machine clears the old machine's table so its order can't be saved onto the new one.
+  el.machine.addEventListener('change', function () {
+    loadedMachineId = null;
+    renderTable([]);
+    el.scheduleSection.classList.add('hidden');
+    updateSaveVisibility();
+    hideStatus();
   });
 
   el.btnSearch.addEventListener('click', doSearch);
