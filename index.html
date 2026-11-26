@@ -30,6 +30,16 @@
                 <option value="">Select machine</option>
               </select>
             </div>
+            <div class="form-row">
+              <label for="readiness">Readiness</label>
+              <select id="readiness" title="Paper OK: Material Status Arrived, or Issue Quantity above 0. Prepress OK: Artwork Status Yes.">
+                <option value="">All</option>
+                <option value="both-ok">Paper &amp; Prepress OK</option>
+                <option value="paper-ok">Paper OK, Prepress hold</option>
+                <option value="prepress-ok">Prepress OK, Paper pending</option>
+                <option value="both-pending">Paper &amp; Prepress pending</option>
+              </select>
+            </div>
             <div class="form-row form-row-button">
               <label>&nbsp;</label>
               <div class="header-search-actions">

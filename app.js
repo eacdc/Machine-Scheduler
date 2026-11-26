@@ -147,6 +147,7 @@
   const el = {
     database: document.getElementById('database'),
     machine: document.getElementById('machine'),
+    readiness: document.getElementById('readiness'),
     btnSearch: document.getElementById('btn-search'),
     btnRefresh: document.getElementById('btn-refresh'),
     btnSave: document.getElementById('btn-save'),
@@ -395,6 +396,7 @@
 
     initSortable();
     updateSaveVisibility();
+    updateReadinessCounts();
     clearFilters();
     updateTotals();
   }
@@ -658,7 +660,44 @@
     return table ? table.querySelector('#scheduleFilterRow') : null;
   }
 
+  /* ---- Readiness filter: paper and prepress (artwork) status per row ----
+     Paper pending = Material Status anything but Arrived (incl. blank) and nothing issued yet.
+     Paper OK      = Material Status Arrived, or Issue Quantity > 0.
+     Prepress OK   = Artwork Status Yes. */
+
+  function getReadiness(row) {
+    var ms = String(getCell(row, 'MaterialStatus') ?? '').trim().toLowerCase();
+    var issued = parseNumber(getCell(row, 'IssueQuantity')) > 0;
+    var paperOk = ms === 'arrived' || issued;
+    var prepressOk = String(getCell(row, 'ArtworkStatus') ?? '').trim().toLowerCase() === 'yes';
+    if (paperOk && prepressOk) return 'both-ok';
+    if (paperOk) return 'paper-ok';
+    if (prepressOk) return 'prepress-ok';
+    return 'both-pending';
+  }
+
+  function getReadinessFilter() {
+    return (el.readiness && el.readiness.value) || '';
+  }
+
+  // Show how many rows of the loaded schedule fall in each option, e.g. "Paper & Prepress OK (42)".
+  function updateReadinessCounts() {
+    if (!el.readiness) return;
+    var counts = { '': scheduleRows.length };
+    scheduleRows.forEach(function (r) {
+      var k = getReadiness(r);
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    Array.prototype.forEach.call(el.readiness.options, function (opt) {
+      if (!opt.dataset.label) opt.dataset.label = opt.textContent;
+      opt.textContent = scheduleRows.length
+        ? opt.dataset.label + ' (' + (counts[opt.value] || 0) + ')'
+        : opt.dataset.label;
+    });
+  }
+
   function hasActiveFilter() {
+    if (getReadinessFilter()) return true;
     var row = getFilterInputsRoot();
     if (!row) return false;
     var inputs = row.querySelectorAll('.header-filter-input');
@@ -730,6 +769,7 @@
 
   function applyFilter() {
     var trs = el.scheduleBody ? el.scheduleBody.querySelectorAll('tr[data-contents-id]') : [];
+    var readiness = getReadinessFilter();
     trs.forEach(function (tr) {
       var id = tr.dataset.contentsId;
       var dataRow = scheduleRows.find(function (r) {
@@ -739,7 +779,8 @@
         tr.style.display = 'none';
         return;
       }
-      tr.style.display = rowPassesColumnFilters(dataRow) ? '' : 'none';
+      var visible = (!readiness || getReadiness(dataRow) === readiness) && rowPassesColumnFilters(dataRow);
+      tr.style.display = visible ? '' : 'none';
     });
     updateUnfilterButtonVisibility();
     updateTotals();
@@ -757,6 +798,13 @@
     updateSaveVisibility();
   }
 
+  // Unfilter button: column filters and the Readiness dropdown.
+  function clearAllFilters() {
+    if (el.readiness) el.readiness.value = '';
+    clearFilters();
+  }
+
+  // Column filters only; the Readiness choice stays when another machine is loaded.
   function clearFilters() {
     var row = getFilterInputsRoot();
     if (row) {
@@ -1218,7 +1266,10 @@
   }
 
   if (el.btnUnfilter) {
-    el.btnUnfilter.addEventListener('click', clearFilters);
+    el.btnUnfilter.addEventListener('click', clearAllFilters);
+  }
+  if (el.readiness) {
+    el.readiness.addEventListener('change', applyFilter);
   }
   if (el.modalOk && el.unfilterModal) {
     el.modalOk.addEventListener('click', function () {
