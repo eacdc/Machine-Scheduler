@@ -606,6 +606,16 @@ input:focus, select:focus {
   background: var(--card-hover);
 }
 
+/* Sales Order No cell coloured by readiness (paper + prepress) */
+.schedule-table td.readiness-cell {
+  color: #0f172a;
+  font-weight: 600;
+}
+.schedule-table td.readiness-both-ok { background: #22c55e; }
+.schedule-table td.readiness-paper-ok { background: #facc15; }
+.schedule-table td.readiness-prepress-ok { background: #f97316; }
+.schedule-table td.readiness-both-pending { background: #ef4444; }
+
 .schedule-table tbody tr.dragging {
   opacity: 0.5;
   background: rgba(99, 102, 241, 0.2);

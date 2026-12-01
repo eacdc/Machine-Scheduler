@@ -359,6 +359,11 @@
       const tr = document.createElement('tr');
       tr.dataset.contentsId = id;
       var cellsHtml = SCHEDULE_COLUMNS.map(function (col) {
+        // Sales Order No is coloured by readiness: green / yellow (prepress hold) / orange (paper pending) / red (both)
+        if (col.key === 'SalesOrderNo') {
+          var r = getReadiness(row);
+          return '<td class="readiness-cell readiness-' + r + '" title="' + READINESS_TITLES[r] + '">' + cell(row, col.key) + '</td>';
+        }
         return '<td>' + cell(row, col.key) + '</td>';
       }).join('');
       tr.innerHTML =
@@ -675,6 +680,13 @@
     if (prepressOk) return 'prepress-ok';
     return 'both-pending';
   }
+
+  var READINESS_TITLES = {
+    'both-ok': 'Paper OK, Prepress OK',
+    'paper-ok': 'Paper OK, Prepress hold',
+    'prepress-ok': 'Prepress OK, Paper pending',
+    'both-pending': 'Paper pending, Prepress hold',
+  };
 
   function getReadinessFilter() {
     return (el.readiness && el.readiness.value) || '';
