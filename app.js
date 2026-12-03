@@ -673,7 +673,7 @@
   function getReadiness(row) {
     var ms = String(getCell(row, 'MaterialStatus') ?? '').trim().toLowerCase();
     var issued = parseNumber(getCell(row, 'IssueQuantity')) > 0;
-    var paperOk = ms === 'arrived' || issued;
+    var paperOk = ms === 'arrived' || ms === '' || issued; // blank Material Status counts as arrived
     var prepressOk = String(getCell(row, 'ArtworkStatus') ?? '').trim().toLowerCase() === 'yes';
     if (paperOk && prepressOk) return 'both-ok';
     if (paperOk) return 'paper-ok';
